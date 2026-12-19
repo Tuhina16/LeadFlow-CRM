@@ -1,10 +1,12 @@
 
-import leadRoutes from './routes/leadRoutes.js';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+
 import connectDB from './config/db.js';
+import leadRoutes from './routes/leadRoutes.js';
 import dealRoutes from './routes/dealRoutes.js';
+import teamRoutes from './routes/teamRoutes.js';
 
 dotenv.config();
 
@@ -18,6 +20,7 @@ app.use(express.json());
 // API routes
 app.use('/api/deals', dealRoutes);
 app.use('/api/leads', leadRoutes);
+app.use('/api/teams', teamRoutes);
 
 // Test route
 app.get('/', (req, res) => {

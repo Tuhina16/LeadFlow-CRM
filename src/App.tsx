@@ -7,6 +7,9 @@ import Header from './components/layout/Header';
 import PipelineBoard from './components/pipeline/PipelineBoard';
 import Dashboard from './components/analytics/Dashboard';
 import LeadsPage from './components/leads/LeadsPage';
+import DealsPage from './components/deals/DealsPage';
+import InboxPage from './components/inbox/InboxPage';
+import TeamsPage from './components/teams/TeamsPage';
 
 import type { Deal } from './types/deal';
 import type { Lead } from './types/lead';
@@ -14,6 +17,8 @@ import type { Lead } from './types/lead';
 import {
   getDeals,
   createDeal,
+  updateDeal,
+  deleteDeal,
 } from './services/dealService';
 
 import {
@@ -23,7 +28,13 @@ import {
   deleteLead,
 } from './services/leadService';
 
-type Page = 'Dashboard' | 'Pipeline' | 'Leads';
+type Page =
+  | 'Dashboard'
+  | 'Pipeline'
+  | 'Leads'
+  | 'Deals'
+  | 'Inbox'
+  | 'Teams';
 
 function App() {
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -36,7 +47,7 @@ function App() {
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
 
-  // Fetch deals and leads from MongoDB.
+  // Fetch deals and leads.
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -64,11 +75,10 @@ function App() {
     fetchData();
   }, [retryCount]);
 
-  // Create a new deal.
+  // Create deal.
   const handleCreateDeal = async (newDeal: Deal) => {
     try {
       const { id, ...dealData } = newDeal;
-
       const savedDeal = await createDeal(dealData);
 
       setDeals((previousDeals) => [
@@ -84,7 +94,46 @@ function App() {
     }
   };
 
-  // Create a new lead.
+  // Update deal.
+  const handleUpdateDeal = async (
+    id: string,
+    updatedFields: Partial<Deal>
+  ) => {
+    try {
+      const savedDeal = await updateDeal(id, updatedFields);
+
+      setDeals((previousDeals) =>
+        previousDeals.map((deal) =>
+          deal.id === id ? savedDeal : deal
+        )
+      );
+
+      toast.success('Deal updated successfully!');
+    } catch (error) {
+      console.error('Failed to update deal:', error);
+      toast.error('Unable to update deal. Please try again.');
+      throw error;
+    }
+  };
+
+  // Delete deal.
+  const handleDeleteDeal = async (id: string) => {
+    try {
+      await deleteDeal(id);
+
+      setDeals((previousDeals) =>
+        previousDeals.filter((deal) => deal.id !== id)
+      );
+
+      toast.success('Deal deleted successfully!');
+    } catch (error) {
+      console.error('Failed to delete deal:', error);
+      toast.error('Unable to delete deal. Please try again.');
+      throw error;
+    }
+  };
+
+  // Create lead.
   const handleCreateLead = async (newLead: Omit<Lead, 'id'>) => {
     try {
       const savedLead = await createLead(newLead);
@@ -102,7 +151,7 @@ function App() {
     }
   };
 
-  // Update an existing lead.
+  // Update lead.
   const handleUpdateLead = async (
     id: string,
     updatedFields: Partial<Lead>
@@ -124,7 +173,7 @@ function App() {
     }
   };
 
-  // Delete a lead.
+  // Delete lead.
   const handleDeleteLead = async (id: string) => {
     try {
       await deleteLead(id);
@@ -141,7 +190,7 @@ function App() {
     }
   };
 
-  // Retry backend connection.
+  // Retry server connection.
   const handleRetry = () => {
     setRetryCount((previousCount) => previousCount + 1);
   };
@@ -175,11 +224,12 @@ function App() {
 
       <Sidebar
         activeItem={activePage}
-        onNavigate={(page) => setActivePage(page)}
+        onNavigate={setActivePage}
       />
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header
+          activePage={activePage}
           onCreateDeal={handleCreateDeal}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -189,7 +239,6 @@ function App() {
           {loading ? (
             <div className="flex h-full flex-col items-center justify-center gap-3">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-purple-200 border-t-purple-600" />
-
               <p className="text-sm text-slate-500">
                 Loading your data...
               </p>
@@ -204,7 +253,6 @@ function App() {
                 <h2 className="text-lg font-semibold text-slate-800">
                   Something went wrong
                 </h2>
-
                 <p className="mt-2 max-w-md text-sm text-slate-500">
                   {error}
                 </p>
@@ -228,6 +276,20 @@ function App() {
                 onDeleteLead={handleDeleteLead}
               />
             </div>
+          ) : activePage === 'Deals' ? (
+            <div className="p-6">
+              <DealsPage
+                deals={deals}
+                onUpdateDeal={handleUpdateDeal}
+                onDeleteDeal={handleDeleteDeal}
+              />
+            </div>
+          ) : activePage === 'Inbox' ? (
+            <div className="h-full min-h-0 p-6">
+              <InboxPage />
+            </div>
+          ) : activePage === 'Teams' ? (
+            <TeamsPage />
           ) : (
             <PipelineBoard
               deals={deals}
